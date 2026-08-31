@@ -1,12 +1,14 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, Field, computed_field, field_validator
 from typing import Literal, Annotated
 import pickle
 import pandas as pd
 
 with open('model.pkl', 'rb') as f:
     model = pickle.load(f)
+
+MODEL_VERSION = '1.0.0'     # usually tracked by MLFlow
 
 app = FastAPI()
 
@@ -28,6 +30,11 @@ class UserInput(BaseModel):
     city: Annotated[str, Field(..., description="City where user lives")]
     occupation: Annotated[Literal['retired', 'freelancer', 'student', 'government_job', 'business_owner', 'unemployed', 'private_job'], Field(..., description="Occupation of the user")]
 
+    @field_validator('city')
+    @classmethod
+    def normalize_city(cls, txt: str)->str:
+        txt = txt.strip().title()
+        return txt
 
     @computed_field
     @property
@@ -64,6 +71,18 @@ class UserInput(BaseModel):
             return 2
         else:
             return 3
+
+@app.get('/')
+def home():
+    return {"message": "Insurance Premium Prediction API"}
+
+@app.get('/health')
+def health_check():
+    return {
+        'status': 'OK',
+        'version': MODEL_VERSION,
+        'model_loaded': model is not None
+    }
 
 @app.post("/predict")
 def predict_premium(data: UserInput):
