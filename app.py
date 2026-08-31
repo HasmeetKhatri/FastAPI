@@ -86,7 +86,6 @@ def health_check():
 
 @app.post("/predict")
 def predict_premium(data: UserInput):
-
     input_df = pd.DataFrame([{
         'bmi': data.bmi,
         'age_group': data.age_group,
@@ -99,8 +98,3 @@ def predict_premium(data: UserInput):
     prediction = model.predict(input_df)[0]
 
     return JSONResponse(status_code=200, content={"predicted category": prediction})
-
-
-
-# import sklearn 
-# print(sklearn.__version__)
